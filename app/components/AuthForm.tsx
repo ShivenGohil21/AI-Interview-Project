@@ -1,25 +1,24 @@
 "use client";
-
 import { z } from "zod";
 import Link from "next/link";
-// import Image from "next/image";
 import { toast } from "sonner";
-// import { auth } from "@/firebase/client";
+import { auth } from "@/firebase/client";
 import { useForm } from "react-hook-form";
 import { useRouter } from "next/navigation";
 import { zodResolver } from "@hookform/resolvers/zod";
- 
+
 import {
   createUserWithEmailAndPassword,
   signInWithEmailAndPassword,
 } from "firebase/auth";
 
-import { Form } from "@/app/components/ui/form";
-import { Button } from "@/app/components/ui/button";
-
+import { Form } from "@/components/ui/form";
+import { Button } from "@/components/ui/button";
 import { signIn, signUp } from "@/lib/actions/auth.action";
 import FormField from "./FormField";
 import Image from "next/image";
+
+type FormType = "sign-in" | "sign-up";
 
 const authFormSchema = (type: FormType) => {
   return z.object({
@@ -77,22 +76,54 @@ const AuthForm = ({ type }: { type: FormType }) => {
         );
 
         const idToken = await userCredential.user.getIdToken();
-        if (!idToken) {
-          toast.error("Sign in Failed. Please try again.");
+
+        const result = await signIn({ email, idToken });
+
+        if (!result.success) {
+          toast.error(result.message);
           return;
         }
-
-        await signIn({
-          email,
-          idToken,
-        });
 
         toast.success("Signed in successfully.");
         router.push("/");
       }
-    } catch (error) {
-      console.log(error);
-      toast.error(`There was an error: ${error}`);
+    } catch (error: any) {
+      console.error("Authentication error:", error);
+      
+      // Handle Firebase authentication errors with user-friendly messages
+      let errorMessage = "Authentication failed";
+      
+      if (error?.code) {
+        switch (error.code) {
+          case "auth/email-already-in-use":
+            errorMessage = "This email is already registered. Please sign in.";
+            break;
+          case "auth/invalid-email":
+            errorMessage = "Invalid email address.";
+            break;
+          case "auth/weak-password":
+            errorMessage = "Password is too weak. Please use a stronger password.";
+            break;
+          case "auth/user-not-found":
+            errorMessage = "No account found with this email. Please sign up.";
+            break;
+          case "auth/wrong-password":
+            errorMessage = "Incorrect password. Please try again.";
+            break;
+          case "auth/invalid-credential":
+            errorMessage = "Invalid email or password. Please try again.";
+            break;
+          case "auth/too-many-requests":
+            errorMessage = "Too many failed attempts. Please try again later.";
+            break;
+          default:
+            errorMessage = error?.message || "Authentication failed. Please try again.";
+        }
+      } else if (error?.message) {
+        errorMessage = error.message;
+      }
+      
+      toast.error(errorMessage);
     }
   };
 
@@ -149,7 +180,7 @@ const AuthForm = ({ type }: { type: FormType }) => {
           {isSignIn ? "No account yet?" : "Have an account already?"}
           <Link
             href={!isSignIn ? "/sign-in" : "/sign-up"}
-            className="font-bold text-user-primary ml-1"
+            className="font-bold text-primary-100 ml-1"
           >
             {!isSignIn ? "Sign In" : "Sign Up"}
           </Link>

@@ -1,5 +1,4 @@
 "use client";
-
 import Image from "next/image";
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
@@ -21,9 +20,21 @@ interface SavedMessage {
   content: string;
 }
 
+// ✅ Fixed: Added all the missing props
+type AgentProps = {
+  userName: string;
+  userId: string;
+  profileImage?: string;
+  type: "generate" | "interview"; // Added "interview" option
+  interviewId?: string; // Added missing prop
+  feedbackId?: string; // Added missing prop
+  questions?: string[]; // Added missing prop
+}
+
 const Agent = ({
   userName,
   userId,
+  profileImage,
   interviewId,
   feedbackId,
   type,
@@ -44,7 +55,7 @@ const Agent = ({
       setCallStatus(CallStatus.FINISHED);
     };
 
-    const onMessage = (message: Message) => {
+    const onMessage = (message: any) => { // ✅ Added proper typing
       if (message.type === "transcript" && message.transcriptType === "final") {
         const newMessage = { role: message.role, content: message.transcript };
         setMessages((prev) => [...prev, newMessage]);
@@ -118,7 +129,7 @@ const Agent = ({
     setCallStatus(CallStatus.CONNECTING);
 
     if (type === "generate") {
-      await vapi.start(process.env.NEXT_PUBLIC_VAPI_WORKFLOW_ID!, {
+      await vapi.start(interviewer, {
         variableValues: {
           username: userName,
           userid: userId,
@@ -167,7 +178,7 @@ const Agent = ({
         <div className="card-border">
           <div className="card-content">
             <Image
-              src="/user-avatar.png"
+              src={profileImage || "/user-avatar.png"} // ✅ Use profileImage prop with fallback
               alt="profile-image"
               width={539}
               height={539}

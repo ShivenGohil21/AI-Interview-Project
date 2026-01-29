@@ -40,6 +40,7 @@ export async function signUp(params: SignUpParams) {
     // save user to db
     await db.collection("users").doc(uid).set({
       name,
+      
       email,
       // profileURL,
       // resumeURL,
@@ -79,8 +80,13 @@ export async function signIn(params: SignInParams) {
       };
 
     await setSessionCookie(idToken);
+    
+    return {
+      success: true,
+      message: "Signed in successfully.",
+    };
   } catch (error: any) {
-    console.log("");
+    console.error("Error signing in:", error);
 
     return {
       success: false,
@@ -126,7 +132,13 @@ export async function getCurrentUser(): Promise<User | null> {
 }
 
 // Check if user is authenticated
-export async function isAuthenticated() {
-  const user = await getCurrentUser();
-  return !!user;
+export async function isAuthenticated(): Promise<boolean> {
+  try {
+    const user = await getCurrentUser();
+    return !!user;
+  } catch (error) {
+    // If there's an error, assume user is not authenticated
+    console.error('Error in isAuthenticated:', error);
+    return false;
+  }
 }

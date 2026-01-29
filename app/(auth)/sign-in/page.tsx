@@ -1,5 +1,6 @@
-import React from 'react'
-import AuthForm from "@/app/components/AuthForm"
+"use client";
+
+import AuthForm from "@/components/AuthForm";
 
 const SignInPage = () => {
     return <AuthForm type="sign-in" />
